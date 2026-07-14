@@ -1,0 +1,543 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Polished Poster Studio - AI Product Poster Designer</title>
+  <meta name="description" content="Transform raw product images into polished, professional-grade posters instantly using browser-based AI and custom design templates.">
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,700;1,400&family=Outfit:wght@300;400;600;800&family=Oswald:wght@300;500;700&family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=Syncopate:wght@400;700&display=swap" rel="stylesheet">
+  <!-- Stylesheet -->
+  <link rel="stylesheet" href="index.css">
+</head>
+<body>
+  <!-- Background Glow FX -->
+  <div class="bg-glow bg-glow-1"></div>
+  <div class="bg-glow bg-glow-2"></div>
+
+  <div class="app-container">
+    <!-- Header -->
+    <header class="app-header">
+      <div class="logo-area">
+        <span class="logo-icon">✦</span>
+        <h1>Polished <span class="text-gradient">Poster Studio</span></h1>
+      </div>
+      <p class="subtitle">Elevate product images into stunning ad designs—completely in-browser.</p>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      
+      <!-- Left Side: Canvas Live Preview & Actions -->
+      <section class="preview-panel card">
+        <h2 class="section-title">Live Preview</h2>
+        
+        <!-- Canvas Container -->
+        <div class="canvas-wrapper">
+          <canvas id="poster-canvas" width="1080" height="1350"></canvas>
+          
+          <!-- Helper guide indicators -->
+          <div class="canvas-guides" id="canvas-guides">
+            <div class="guide-corner tl"></div>
+            <div class="guide-corner tr"></div>
+            <div class="guide-corner bl"></div>
+            <div class="guide-corner br"></div>
+            <div class="guide-center-cross"></div>
+            <div class="guide-label">Product Placement Area</div>
+          </div>
+          
+          <!-- Loading overlay for AI background removal -->
+          <div class="canvas-overlay" id="ai-loading-overlay">
+            <div class="spinner-container">
+              <div class="spinner"></div>
+              <div class="glow-pulse"></div>
+            </div>
+            <p class="overlay-text" id="ai-loading-text">Initializing AI Model...</p>
+            <div class="progress-bar-container">
+              <div class="progress-bar-fill" id="ai-progress-fill">0%</div>
+            </div>
+          </div>
+
+          <!-- Empty State Overlay -->
+          <div class="canvas-overlay empty-state" id="empty-state-overlay">
+            <div class="upload-prompt">
+              <span class="upload-icon">📷</span>
+              <p>Upload a product picture to start designing</p>
+              <button class="btn btn-primary" onclick="document.getElementById('product-upload').click()">Browse Image</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Canvas Settings / Controls -->
+        <div class="preview-actions">
+          <div class="select-group">
+            <label for="canvas-ratio">Canvas Size</label>
+            <select id="canvas-ratio">
+              <option value="portrait" selected>Social Portrait (4:5 / 1080x1350)</option>
+              <option value="square">Social Square (1:1 / 1080x1080)</option>
+              <option value="story">Story / Reel (9:16 / 1080x1920)</option>
+            </select>
+          </div>
+          
+          <button class="btn btn-secondary" id="btn-toggle-guides" title="Toggle Placement Guides">
+            <span class="btn-icon">📐</span> Guides
+          </button>
+          
+          <button class="btn btn-secondary" id="btn-reset" title="Reset all adjustments">
+            <span class="btn-icon">🔄</span> Reset
+          </button>
+        </div>
+
+        <div class="export-actions">
+          <button class="btn btn-gradient btn-large" id="btn-download">
+            <span class="btn-icon">📥</span> Download Polished Poster
+          </button>
+        </div>
+      </section>
+
+      <!-- Right Side: Sidebar Controls -->
+      <section class="control-panel scroll-y">
+        
+        <!-- Collapsible Section: Upload -->
+        <div class="accordion-item active">
+          <div class="accordion-header">
+            <h3><span class="step-num">1</span> Upload Product Photo</h3>
+          </div>
+          <div class="accordion-content">
+            <div class="upload-dropzone" id="dropzone">
+              <input type="file" id="product-upload" accept="image/*" style="display: none;">
+              <div class="dropzone-text">
+                <span class="cloud-icon">☁️</span>
+                <p class="main-text">Drag & drop your product image here</p>
+                <p class="sub-text">or <span class="highlight">browse files</span></p>
+                <p class="file-limits">Supports PNG, JPG, WebP with high resolution</p>
+              </div>
+            </div>
+
+            <!-- Upload Details & AI BG Settings -->
+            <div class="setting-group row-align justify-between mt-3">
+              <div class="setting-label-desc">
+                <span class="setting-label">AI Background Removal</span>
+                <span class="setting-desc">Remove background locally using browser AI</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="ai-bg-toggle" checked>
+                <span class="slider-round"></span>
+              </label>
+            </div>
+
+            <div class="setting-group mt-2" id="blend-mode-container" style="display: none;">
+              <label for="blend-mode">Fallback Blend Mode (No AI)</label>
+              <select id="blend-mode">
+                <option value="normal" selected>Normal (No Blend)</option>
+                <option value="multiply">Multiply (Perfect for white backgrounds)</option>
+                <option value="screen">Screen (Perfect for black backgrounds)</option>
+                <option value="overlay">Overlay (High contrast blend)</option>
+              </select>
+            </div>
+            
+            <div class="ai-status-indicator mt-2" id="ai-status-box">
+              <span class="status-dot green"></span>
+              <span class="status-text" id="ai-status-text">AI Engine: Ready</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Section: Categories -->
+        <div class="accordion-item">
+          <div class="accordion-header">
+            <h3><span class="step-num">2</span> Product Category & Vibe</h3>
+          </div>
+          <div class="accordion-content">
+            <div class="category-grid">
+              
+              <label class="category-card">
+                <input type="radio" name="category" value="cosmetics" checked>
+                <div class="card-inner">
+                  <span class="cat-icon">🌸</span>
+                  <span class="cat-title">Cosmetics & Beauty</span>
+                  <span class="cat-desc">Pastel, elegant, soft shadows & botanicals</span>
+                </div>
+              </label>
+
+              <label class="category-card">
+                <input type="radio" name="category" value="tech">
+                <div class="card-inner">
+                  <span class="cat-icon">⚡</span>
+                  <span class="cat-title">Tech & Gadgets</span>
+                  <span class="cat-desc">Cyber neon gradients, glowing tech grids</span>
+                </div>
+              </label>
+
+              <label class="category-card">
+                <input type="radio" name="category" value="fashion">
+                <div class="card-inner">
+                  <span class="cat-icon">🕶️</span>
+                  <span class="cat-title">Fashion & Apparel</span>
+                  <span class="cat-desc">Magazine layouts, clean chic & minimal borders</span>
+                </div>
+              </label>
+
+              <label class="category-card">
+                <input type="radio" name="category" value="food">
+                <div class="card-inner">
+                  <span class="cat-icon">🍕</span>
+                  <span class="cat-title">Food & Beverage</span>
+                  <span class="cat-desc">Warm tones, rustic overlays, decorative badges</span>
+                </div>
+              </label>
+
+              <label class="category-card">
+                <input type="radio" name="category" value="sports">
+                <div class="card-inner">
+                  <span class="cat-icon">🔥</span>
+                  <span class="cat-title">Sports & Fitness</span>
+                  <span class="cat-desc">Aggressive angles, neon lines, energy sparks</span>
+                </div>
+              </label>
+
+            </div>
+
+            <div class="setting-group mt-3">
+              <label for="template-preset">Template Preset</label>
+              <select id="template-preset">
+                <!-- Will be dynamically populated based on category selection -->
+                <option value="default">Premium Showcase</option>
+                <option value="promo">Promo & Sales</option>
+                <option value="minimal">Ultra Minimalist</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Section: Brand and Typography -->
+        <div class="accordion-item">
+          <div class="accordion-header">
+            <h3><span class="step-num">3</span> Typography & Copywriting</h3>
+          </div>
+          <div class="accordion-content">
+            <div class="text-inputs">
+              <div class="setting-group">
+                <label for="text-brand">Brand / Sub-header</label>
+                <div class="input-color-row">
+                  <input type="text" id="text-brand" placeholder="e.g. AURA LABS" value="PREMIUM QUALITY">
+                  <input type="color" id="color-brand" value="#e2d4c9" title="Text Color">
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <label for="text-title">Product Title</label>
+                <div class="input-color-row">
+                  <input type="text" id="text-title" placeholder="e.g. Glow Serum" value="GLOW ESSENCE">
+                  <input type="color" id="color-title" value="#ffffff" title="Text Color">
+                </div>
+              </div>
+
+              <div class="setting-group">
+                <label for="text-tagline">Tagline / Description</label>
+                <div class="input-color-row">
+                  <input type="text" id="text-tagline" placeholder="e.g. Natural Radiance Unleashed" value="Infused with organic rose extracts for daily skin hydration.">
+                  <input type="color" id="color-tagline" value="#d3c0b0" title="Text Color">
+                </div>
+              </div>
+
+              <div class="text-two-columns mt-2">
+                <div class="setting-group">
+                  <label for="text-badge">Promo Badge Text</label>
+                  <div class="input-color-row">
+                    <input type="text" id="text-badge" placeholder="e.g. 50% OFF" value="NEW ARRIVAL">
+                    <input type="color" id="color-badge-text" value="#1a1a1a" title="Badge Text Color">
+                    <input type="color" id="color-badge-bg" value="#ffd700" title="Badge Background Color">
+                  </div>
+                </div>
+              </div>
+
+              <div class="text-two-columns mt-2">
+                <div class="setting-group">
+                  <label for="text-cta">Call to Action (CTA)</label>
+                  <div class="input-color-row">
+                    <input type="text" id="text-cta" placeholder="e.g. SHOP NOW" value="SHOP NOW">
+                    <input type="color" id="color-cta-text" value="#ffffff" title="CTA Text Color">
+                    <input type="color" id="color-cta-bg" value="#cf9f76" title="CTA Button Color">
+                  </div>
+                </div>
+              </div>
+
+              <hr class="divider">
+
+              <div class="setting-group">
+                <label for="font-select">Global Title Typography</label>
+                <select id="font-select">
+                  <option value="Outfit">Outfit (Clean, Modern, Premium)</option>
+                  <option value="Playfair Display" selected>Playfair Display (Elegant Serif)</option>
+                  <option value="Syncopate">Syncopate (Wide Tech Geometric)</option>
+                  <option value="Oswald">Oswald (Bold Condensed Athletic)</option>
+                  <option value="Montserrat">Montserrat (Versatile Sans)</option>
+                </select>
+              </div>
+
+              <div class="setting-group">
+                <label for="text-alignment">Text Layout Alignment</label>
+                <select id="text-alignment">
+                  <option value="top-center" selected>Top Center (Classic)</option>
+                  <option value="bottom-center">Bottom Center (Modern Showcase)</option>
+                  <option value="split-top-bottom">Split (Brand Top, Title Bottom)</option>
+                  <option value="editorial-left">Editorial (Left-Aligned Column)</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Collapsible Section: Product Adjustments -->
+        <div class="accordion-item">
+          <div class="accordion-header">
+            <h3><span class="step-num">4</span> Product Image Enhancer</h3>
+          </div>
+          <div class="accordion-content">
+            <!-- Position & Size -->
+            <div class="adjustment-section">
+              <h4>Placement & Scale</h4>
+              
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="img-scale">Scale</label>
+                  <span class="slider-value" id="val-img-scale">1.0x</span>
+                </div>
+                <input type="range" id="img-scale" min="0.2" max="2.0" step="0.01" value="1.0">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="img-x">X Offset</label>
+                    <span class="slider-value" id="val-img-x">0px</span>
+                  </div>
+                  <input type="range" id="img-x" min="-400" max="400" step="1" value="0">
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="img-y">Y Offset</label>
+                    <span class="slider-value" id="val-img-y">0px</span>
+                  </div>
+                  <input type="range" id="img-y" min="-400" max="400" step="1" value="0">
+                </div>
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="img-rotation">Rotation</label>
+                  <span class="slider-value" id="val-img-rotation">0°</span>
+                </div>
+                <input type="range" id="img-rotation" min="-180" max="180" step="1" value="0">
+              </div>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Filters -->
+            <div class="adjustment-section">
+              <h4>Visual Image Tuning</h4>
+              
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="img-brightness">Brightness</label>
+                  <span class="slider-value" id="val-img-brightness">100%</span>
+                </div>
+                <input type="range" id="img-brightness" min="50" max="150" step="1" value="100">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="img-contrast">Contrast</label>
+                  <span class="slider-value" id="val-img-contrast">100%</span>
+                </div>
+                <input type="range" id="img-contrast" min="50" max="150" step="1" value="100">
+              </div>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="img-saturation">Saturation</label>
+                  <span class="slider-value" id="val-img-saturation">100%</span>
+                </div>
+                <input type="range" id="img-saturation" min="0" max="200" step="1" value="100">
+              </div>
+            </div>
+
+            <hr class="divider">
+
+            <!-- Shadow / Reflection / Glow -->
+            <div class="adjustment-section">
+              <h4>Lighting & Depth Effects</h4>
+
+              <div class="slider-group">
+                <div class="slider-header">
+                  <label for="shadow-intensity">Drop Shadow Opacity</label>
+                  <span class="slider-value" id="val-shadow-intensity">30%</span>
+                </div>
+                <input type="range" id="shadow-intensity" min="0" max="100" step="1" value="30">
+              </div>
+
+              <div class="slider-row">
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="shadow-offset-y">Shadow Distance</label>
+                    <span class="slider-value" id="val-shadow-offset-y">40px</span>
+                  </div>
+                  <input type="range" id="shadow-offset-y" min="-100" max="150" step="1" value="40">
+                </div>
+
+                <div class="slider-group">
+                  <div class="slider-header">
+                    <label for="shadow-blur">Shadow Softness</label>
+                    <span class="slider-value" id="val-shadow-blur">30px</span>
+                  </div>
+                  <input type="range" id="shadow-blur" min="5" max="100" step="1" value="35">
+                </div>
+              </div>
+
+              <div class="setting-group row-align justify-between mt-2">
+                <div class="setting-label-desc">
+                  <span class="setting-label">Product Under-Glow</span>
+                  <span class="setting-desc">Backlight radiating behind the product</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="backglow-toggle" checked>
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+
+              <div class="slider-group mt-2" id="backglow-controls">
+                <div class="input-color-row mb-2">
+                  <label>Glow Color</label>
+                  <input type="color" id="color-backglow" value="#ffffff">
+                </div>
+                <div class="slider-header">
+                  <label for="backglow-blur">Back-Glow Spread</label>
+                  <span class="slider-value" id="val-backglow-blur">80px</span>
+                </div>
+                <input type="range" id="backglow-blur" min="20" max="250" step="5" value="100">
+              </div>
+
+              <div class="setting-group row-align justify-between mt-2">
+                <div class="setting-label-desc">
+                  <span class="setting-label">Soft Floor Reflection</span>
+                  <span class="setting-desc">Mirrored reflection at the bottom base</span>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="reflection-toggle" checked>
+                  <span class="slider-round"></span>
+                </label>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Collapsible Section: Background & FX -->
+        <div class="accordion-item">
+          <div class="accordion-header">
+            <h3><span class="step-num">5</span> Backdrop & Visual Polish</h3>
+          </div>
+          <div class="accordion-content">
+            
+            <div class="setting-group">
+              <label>Poster Background Style</label>
+              <div class="background-options-grid mt-1">
+                <button class="bg-option-btn active" data-bg="gradient">Gradient Blend</button>
+                <button class="bg-option-btn" data-bg="solid">Solid Color</button>
+                <button class="bg-option-btn" data-bg="creative">Theme Special</button>
+              </div>
+            </div>
+
+            <div class="setting-group mt-3" id="gradient-inputs">
+              <label>Gradient Palette</label>
+              <div class="gradient-presets-flex">
+                <div class="grad-preset active" data-c1="#fdf5ef" data-c2="#eadacf" style="background: linear-gradient(135deg, #fdf5ef, #eadacf);"></div>
+                <div class="grad-preset" data-c1="#0f172a" data-c2="#1e1b4b" style="background: linear-gradient(135deg, #0f172a, #1e1b4b);"></div>
+                <div class="grad-preset" data-c1="#18181b" data-c2="#09090b" style="background: linear-gradient(135deg, #18181b, #09090b);"></div>
+                <div class="grad-preset" data-c1="#fafaf9" data-c2="#f5f5f4" style="background: linear-gradient(135deg, #fafaf9, #f5f5f4);"></div>
+                <div class="grad-preset" data-c1="#0a192f" data-c2="#172a45" style="background: linear-gradient(135deg, #0a192f, #172a45);"></div>
+                <div class="grad-preset" data-c1="#1c0a00" data-c2="#000000" style="background: linear-gradient(135deg, #1c0a00, #000000);"></div>
+              </div>
+              <div class="input-color-row mt-2">
+                <div>
+                  <label for="color-bg-1" class="small-label">Color A</label>
+                  <input type="color" id="color-bg-1" value="#fdf5ef">
+                </div>
+                <div>
+                  <label for="color-bg-2" class="small-label">Color B</label>
+                  <input type="color" id="color-bg-2" value="#eadacf">
+                </div>
+                <div class="flex-grow-1">
+                  <label for="gradient-type" class="small-label">Style</label>
+                  <select id="gradient-type">
+                    <option value="radial" selected>Radial Spotlight</option>
+                    <option value="linear-vertical">Linear Vertical</option>
+                    <option value="linear-diagonal">Linear Diagonal</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="setting-group mt-3" id="solid-inputs" style="display: none;">
+              <div class="input-color-row">
+                <label for="color-bg-solid">Backdrop Color</label>
+                <input type="color" id="color-bg-solid" value="#fdf5ef">
+              </div>
+            </div>
+
+            <hr class="divider">
+
+            <div class="setting-group row-align justify-between mt-2">
+              <div class="setting-label-desc">
+                <span class="setting-label">Floating Decorative Particles</span>
+                <span class="setting-desc">Theme matching overlays (leaves, tech lines, etc.)</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="particles-toggle" checked>
+                <span class="slider-round"></span>
+              </label>
+            </div>
+
+            <div class="setting-group row-align justify-between mt-2">
+              <div class="setting-label-desc">
+                <span class="setting-label">Geometric Backdrop Shapes</span>
+                <span class="setting-desc">Behind-product halo shapes (circles, hexagons)</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="shapes-toggle" checked>
+                <span class="slider-round"></span>
+              </label>
+            </div>
+
+            <div class="setting-group row-align justify-between mt-2">
+              <div class="setting-label-desc">
+                <span class="setting-label">Studio Vignette Shadow</span>
+                <span class="setting-desc">Soft, dark border vignettes for cinema depth</span>
+              </div>
+              <label class="switch">
+                <input type="checkbox" id="vignette-toggle" checked>
+                <span class="slider-round"></span>
+              </label>
+            </div>
+
+          </div>
+        </div>
+
+      </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="app-footer-bar">
+      <p>Polished Poster Studio &copy; 2026. Built with Vanilla JS & Client-Side AI. Ready for Github Upload.</p>
+    </footer>
+  </div>
+
+  <!-- App Main JavaScript Logic -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
